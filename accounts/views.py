@@ -8,4 +8,6 @@ from .models import User
 def home(request):
     if request.user.role == User.Role.RECEPTIONIST:
         return redirect("patient_search")
+    if request.user.role == User.Role.DOCTOR:
+        return redirect("doctor_queue")
     return render(request, "accounts/home.html")

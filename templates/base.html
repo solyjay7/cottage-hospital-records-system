@@ -16,6 +16,9 @@
         <a href="{% url 'patient_search' %}">Patients</a>
         <a href="{% url 'visit_today' %}">Today's visits</a>
       {% endif %}
+      {% if user.role == 'doctor' %}
+        <a href="{% url 'doctor_queue' %}">My patients</a>
+      {% endif %}
     </nav>
   </div>
   <div class="topbar-user">

@@ -5,4 +5,7 @@ from . import views
 urlpatterns = [
     path("today/", views.visit_today, name="visit_today"),
     path("start/<int:patient_id>/", views.visit_start, name="visit_start"),
+    path("queue/", views.doctor_queue, name="doctor_queue"),
+    path("<int:visit_id>/take/", views.visit_take, name="visit_take"),
+    path("<int:visit_id>/consult/", views.visit_consult, name="visit_consult"),
 ]

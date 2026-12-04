@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Consultation - Cottage Hospital{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Consultation</h1>
+    <p class="sub">Started {{ visit.opened_at|date:"j M Y, H:i" }}</p>
+  </div>
+  <a href="{% url 'doctor_queue' %}" class="btn btn-secondary btn-inline">Back to my patients</a>
+</div>
+
+<div class="consult-grid">
+  <aside>
+    <div class="card side-card">
+      <span class="mono">{{ visit.patient.patient_number }}</span>
+      <h2>{{ visit.patient.full_name }}</h2>
+      <p class="muted">{{ visit.patient.get_sex_display }}, {{ visit.patient.age }} years</p>
+      <p class="muted">{{ visit.patient.phone }}</p>
+      {% if visit.patient.address %}<p class="muted">{{ visit.patient.address }}</p>{% endif %}
+    </div>
+
+    <div class="card side-card">
+      <h3>Past visits ({{ history|length }})</h3>
+      {% for h in history %}
+        <div class="history-item">
+          <div class="history-date">{{ h.opened_at|date:"j M Y" }}{% if h.doctor %} &middot; {{ h.doctor.get_full_name }}{% endif %}</div>
+          <strong>{{ h.diagnosis|default:"No diagnosis recorded" }}</strong>
+          {% if h.treatment %}<div class="muted">{{ h.treatment }}</div>{% endif %}
+        </div>
+      {% empty %}
+        <p class="muted">No earlier visits. This is a new patient.</p>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <form method="post" class="card form-card">
+    {% csrf_token %}
+    <div class="field">
+      <label for="complaint">Complaint</label>
+      <textarea name="complaint" id="complaint" rows="3">{{ visit.complaint }}</textarea>
+    </div>
+    <div class="field">
+      <label for="diagnosis">Diagnosis *</label>
+      <textarea name="diagnosis" id="diagnosis" rows="3" autofocus>{{ visit.diagnosis }}</textarea>
+      {% if errors.diagnosis %}<span class="field-error">{{ errors.diagnosis }}</span>{% endif %}
+    </div>
+    <div class="field">
+      <label for="treatment">Treatment and prescription</label>
+      <textarea name="treatment" id="treatment" rows="3">{{ visit.treatment }}</textarea>
+    </div>
+    <div class="field">
+      <label for="notes">Doctor's notes</label>
+      <textarea name="notes" id="notes" rows="3">{{ visit.notes }}</textarea>
+    </div>
+    <div class="field amount-field">
+      <label for="amount">Bill amount (&#8358;) *</label>
+      <input type="number" name="amount" id="amount" min="1" step="1" value="{{ amount }}" placeholder="e.g. 8500">
+      {% if errors.amount %}<span class="field-error">{{ errors.amount }}</span>{% endif %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" name="action" value="save" class="btn btn-secondary btn-inline">Save draft</button>
+      <button type="submit" name="action" value="finish" class="btn btn-inline">Finish visit</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
