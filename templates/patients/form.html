@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}New patient - Cottage Hospital{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>New patient</h1>
+    <p class="sub">Fields marked * are required.</p>
+  </div>
+  <a href="{% url 'patient_search' %}" class="btn btn-secondary btn-inline">Back to search</a>
+</div>
+
+{% if duplicates %}
+<div class="warning">
+  <h2>A similar patient may already be registered</h2>
+  <p>Check the records below before creating a new one.</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Patient no.</th><th>Name</th><th>Age</th><th>Phone</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for d in duplicates %}
+        <tr>
+          <td class="mono">{{ d.patient_number }}</td>
+          <td>{{ d.full_name }}</td>
+          <td>{{ d.age }}</td>
+          <td>{{ d.phone }}</td>
+          <td><a href="{% url 'patient_search' %}?q={{ d.patient_number }}" target="_blank">Open record</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<form method="post" class="card form-card">
+  {% csrf_token %}
+  {% if duplicates %}<input type="hidden" name="confirm_duplicate" value="1">{% endif %}
+  <div class="form-grid">
+    {% for field in form %}
+    <div class="field{% if field.name == 'full_name' or field.name == 'address' %} span-2{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+      {{ field }}
+      {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="form-actions">
+    <a href="{% url 'patient_search' %}" class="btn btn-secondary btn-inline">Cancel</a>
+    <button type="submit" class="btn btn-inline">
+      {% if duplicates %}Register anyway{% else %}Register patient{% endif %}
+    </button>
+  </div>
+</form>
+{% endblock %}
