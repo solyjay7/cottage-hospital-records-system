@@ -3,13 +3,15 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand
+from django.db.models import F, Sum
 from django.utils import timezone
 
 from accounts.models import User
 from patients.models import Patient
 from visits.models import Bill, Visit
 
-PATIENT_COUNT = 250
+PATIENT_COUNT = 1024
+HISTORY_DAYS = 120
 PASSWORD = "demo12345"
 
 STAFF = [
@@ -44,25 +46,27 @@ PREFIXES = ["0803", "0806", "0810", "0813", "0816", "0703", "0706", "0802", "080
 # complaint, diagnosis, treatment, price in naira, how common
 CASES = [
     ("Fever, headache and body pains", "Malaria",
-     "Artemether-lumefantrine, paracetamol", 8500, 30),
+     "Artemether-lumefantrine, paracetamol", 18500, 30),
     ("Fever, stomach pain and weakness", "Typhoid fever",
-     "Ciprofloxacin, fluids, rest", 12000, 14),
+     "Ciprofloxacin, fluids, rest", 26000, 14),
     ("Headache and dizziness", "Hypertension",
-     "Amlodipine, reduce salt intake", 10000, 12),
+     "Amlodipine, reduce salt intake", 22000, 12),
     ("Cough, catarrh and sore throat", "Upper respiratory infection",
-     "Amoxicillin, cough syrup", 7000, 14),
+     "Amoxicillin, cough syrup", 15500, 14),
     ("Loose stools and vomiting", "Gastroenteritis",
-     "Oral rehydration salts, zinc, metronidazole", 6500, 8),
+     "Oral rehydration salts, zinc, metronidazole", 17500, 8),
     ("Painful urination", "Urinary tract infection",
-     "Nitrofurantoin, increase water intake", 9000, 7),
+     "Nitrofurantoin, increase water intake", 19500, 7),
     ("Excessive thirst and tiredness", "Diabetes review",
-     "Metformin, diet advice", 11000, 5),
+     "Metformin, diet advice", 28000, 5),
     ("Itching and skin rash", "Skin infection",
-     "Topical antifungal, antihistamine", 6000, 4),
+     "Topical antifungal, antihistamine", 14000, 4),
     ("Joint and back pain", "Arthritis",
-     "Diclofenac, physiotherapy advice", 8000, 4),
+     "Diclofenac, physiotherapy advice", 21000, 4),
     ("Tiredness and pale eyes", "Anaemia",
-     "Iron and folic acid tablets", 7500, 2),
+     "Iron and folic acid tablets", 24000, 2),
+    ("Routine medical check-up", "Routine check-up",
+     "Blood tests, blood pressure and weight check", 30000, 4),
 ]
 
 
@@ -74,7 +78,11 @@ class Command(BaseCommand):
                             help="Delete existing patients and visits first.")
 
     def phone(self):
-        return random.choice(PREFIXES) + "".join(random.choices("0123456789", k=7))
+        while True:
+            number = random.choice(PREFIXES) + "".join(random.choices("0123456789", k=7))
+            if number not in self.used_phones:
+                self.used_phones.add(number)
+                return number
 
     def make_staff(self):
         staff = {"receptionist": [], "doctor": [], "cashier": []}
@@ -91,6 +99,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         random.seed(42)
+        self.used_phones = set()
 
         if options["reset"]:
             Visit.objects.all().delete()
@@ -123,19 +132,36 @@ class Command(BaseCommand):
             ))
 
         now = timezone.localtime()
-        weights = [case[4] for case in CASES]
+        today = timezone.localdate()
+
+        # Recent days are busier (growth), Sundays are quiet, Saturdays lighter.
+        days = list(range(1, HISTORY_DAYS + 1))
+        day_weights = []
+        for d in days:
+            weight = 1 + (HISTORY_DAYS - d) / HISTORY_DAYS
+            weekday = (today - timedelta(days=d)).weekday()
+            if weekday == 6:
+                weight *= 0.25
+            elif weekday == 5:
+                weight *= 0.7
+            day_weights.append(weight)
+
+        case_weights = [case[4] for case in CASES]
         visit_total = 0
 
         for patient in patients:
-            count = random.choices([1, 2, 3, 4], [50, 28, 15, 7])[0]
-            days_ago = sorted(random.sample(range(1, 121), count), reverse=True)
+            count = random.choices([1, 2, 3, 4, 5], [38, 28, 18, 10, 6])[0]
+            chosen = set()
+            while len(chosen) < count:
+                chosen.add(random.choices(days, day_weights)[0])
             first_visit = None
 
-            for d in days_ago:
+            for d in sorted(chosen, reverse=True):
                 opened = (now - timedelta(days=d)).replace(
                     hour=random.randint(8, 16), minute=random.randint(0, 59),
                     second=0, microsecond=0)
-                complaint, diagnosis, treatment, price, _ = random.choices(CASES, weights=weights)[0]
+                complaint, diagnosis, treatment, price, _ = random.choices(
+                    CASES, weights=case_weights)[0]
                 visit = Visit.objects.create(
                     patient=patient,
                     doctor=random.choice(doctors),
@@ -147,14 +173,19 @@ class Command(BaseCommand):
                     opened_at=opened,
                     completed_at=opened + timedelta(minutes=random.randint(30, 150)),
                 )
-                amount = Decimal(price + random.choice([0, 500, 1000, 1500]))
+                amount = Decimal(price + random.choice([0, 1000, 2000, 3500]))
+
+                # Recent bills are more likely to still be owing than old ones.
+                owing = 0.10 if d <= 21 else 0.04
                 roll = random.random()
-                if roll < 0.78:
+                if roll >= owing:
                     paid = amount
-                elif roll < 0.90:
-                    paid = (amount / 2).quantize(Decimal("0.01"))
+                elif roll < owing * 0.6:
+                    paid = (amount * Decimal(random.choice(["0.5", "0.6", "0.7"]))).quantize(
+                        Decimal("0.01"))
                 else:
                     paid = Decimal("0.00")
+
                 Bill.objects.create(
                     visit=visit,
                     amount=amount,
@@ -168,11 +199,12 @@ class Command(BaseCommand):
             Patient.objects.filter(pk=patient.pk).update(
                 created_at=first_visit - timedelta(minutes=random.randint(5, 30)))
 
-        stages = [Visit.Status.WAITING, Visit.Status.WAITING,
-                  Visit.Status.WITH_DOCTOR, Visit.Status.WITH_DOCTOR,
-                  Visit.Status.AWAITING_PAYMENT, Visit.Status.AWAITING_PAYMENT]
+        # A few visits happening "right now", so every role has something to do.
+        stages = [Visit.Status.WAITING] * 3 + [Visit.Status.WITH_DOCTOR] * 2 \
+            + [Visit.Status.AWAITING_PAYMENT] * 3
         for patient, stage in zip(random.sample(patients, len(stages)), stages):
-            complaint, diagnosis, treatment, price, _ = random.choices(CASES, weights=weights)[0]
+            complaint, diagnosis, treatment, price, _ = random.choices(
+                CASES, weights=case_weights)[0]
             visit = Visit(
                 patient=patient,
                 opened_by=receptionist,
@@ -190,6 +222,10 @@ class Command(BaseCommand):
                 Bill.objects.create(visit=visit, amount=Decimal(price))
             visit_total += 1
 
+        collected = Bill.objects.aggregate(t=Sum("amount_paid"))["t"] or 0
+        owed = Bill.objects.aggregate(t=Sum(F("amount") - F("amount_paid")))["t"] or 0
+
         self.stdout.write(self.style.SUCCESS(
             f"Created {len(patients)} patients and {visit_total} visits."))
+        self.stdout.write(f"Collected: NGN {collected:,.0f}  |  Billed but not yet paid: NGN {owed:,.0f}")
         self.stdout.write(f"Demo staff password: {PASSWORD}")

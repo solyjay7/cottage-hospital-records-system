@@ -20,29 +20,49 @@
 </div>
 
 <div class="stats">
-  <div class="stat">
-    <div class="stat-num">&#8358;{{ collected|floatformat:"0g" }}</div>
-    <div class="stat-label">Collected</div>
+  <div class="stat stat-kpi kpi-green">
+    <span class="kpi-icon">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </span>
+    <div>
+      <div class="stat-num">&#8358;{{ collected|floatformat:"0g" }}</div>
+      <div class="stat-label">Collected</div>
+    </div>
   </div>
-  <div class="stat">
-    <div class="stat-num">&#8358;{{ outstanding_total|floatformat:"0g" }}</div>
-    <div class="stat-label">Still owed ({{ outstanding_count }} bill{{ outstanding_count|pluralize }})</div>
+  <div class="stat stat-kpi kpi-orange">
+    <span class="kpi-icon">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    </span>
+    <div>
+      <div class="stat-num">&#8358;{{ outstanding_total|floatformat:"0g" }}</div>
+      <div class="stat-label">Still owed ({{ outstanding_count }} bill{{ outstanding_count|pluralize }})</div>
+    </div>
   </div>
-  <div class="stat">
-    <div class="stat-num">{{ visits_total }}</div>
-    <div class="stat-label">Visits</div>
+  <div class="stat stat-kpi kpi-blue">
+    <span class="kpi-icon">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    </span>
+    <div>
+      <div class="stat-num">{{ visits_total }}</div>
+      <div class="stat-label">Visits</div>
+    </div>
   </div>
-  <div class="stat">
-    <div class="stat-num">{{ new_patients }}</div>
-    <div class="stat-label">New patients</div>
+  <div class="stat stat-kpi kpi-cyan">
+    <span class="kpi-icon">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+    </span>
+    <div>
+      <div class="stat-num">{{ new_patients }}</div>
+      <div class="stat-label">New patients</div>
+    </div>
   </div>
 </div>
 
 <h2 class="section-title">In the hospital right now</h2>
 <div class="stats stats-3">
-  <div class="stat"><div class="stat-num">{{ live.waiting }}</div><div class="stat-label">Waiting for a doctor</div></div>
-  <div class="stat"><div class="stat-num">{{ live.with_doctor }}</div><div class="stat-label">With a doctor</div></div>
-  <div class="stat"><div class="stat-num">{{ live.awaiting_payment }}</div><div class="stat-label">Awaiting payment</div></div>
+  <div class="stat stat-live live-amber"><div class="stat-num">{{ live.waiting }}</div><div class="stat-label">Waiting for a doctor</div></div>
+  <div class="stat stat-live live-blue"><div class="stat-num">{{ live.with_doctor }}</div><div class="stat-label">With a doctor</div></div>
+  <div class="stat stat-live live-orange"><div class="stat-num">{{ live.awaiting_payment }}</div><div class="stat-label">Awaiting payment</div></div>
 </div>
 
 <div class="chart-grid">
