@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Patients - Cottage Hospital{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Patients</h1>
+    <p class="sub">Search for a returning patient or register a new one.</p>
+  </div>
+  <a href="#" class="btn btn-inline">+ New patient</a>
+</div>
+
+<form method="get" class="search-bar">
+  <input type="search" name="q" value="{{ q }}"
+         placeholder="Search by name, phone number or patient number" autofocus>
+  <button type="submit" class="btn btn-inline">Search</button>
+</form>
+
+<div class="card table-card">
+  <h2 class="table-title">
+    {% if q %}Results for "{{ q }}"{% else %}Recently registered{% endif %}
+  </h2>
+  {% if patients %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Patient no.</th>
+            <th>Name</th>
+            <th>Sex</th>
+            <th>Age</th>
+            <th>Phone</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in patients %}
+          <tr>
+            <td class="mono">{{ p.patient_number }}</td>
+            <td>{{ p.full_name }}</td>
+            <td>{{ p.get_sex_display }}</td>
+            <td>{{ p.age }}</td>
+            <td>{{ p.phone }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">No patient found. Check the spelling, or register a new patient.</p>
+  {% endif %}
+</div>
+{% endblock %}

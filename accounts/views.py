@@ -1,7 +1,11 @@
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+
+from .models import User
 
 
 @login_required
 def home(request):
+    if request.user.role == User.Role.RECEPTIONIST:
+        return redirect("patient_search")
     return render(request, "accounts/home.html")

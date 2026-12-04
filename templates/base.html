@@ -1,0 +1,38 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Cottage Hospital{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-left">
+    <a href="{% url 'home' %}" class="topbar-name">Cottage Hospital</a>
+    <nav class="nav">
+      {% if user.role == 'receptionist' or user.role == 'admin' %}
+        <a href="{% url 'patient_search' %}">Patients</a>
+      {% endif %}
+    </nav>
+  </div>
+  <div class="topbar-user">
+    <span>{{ user.get_full_name|default:user.username }}</span>
+    <span class="badge">{{ user.get_role_display }}</span>
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn-link">Sign out</button>
+    </form>
+  </div>
+</header>
+
+<main class="page">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  Designed and built by <strong>solyjay</strong> &middot; Analytics &amp; IT Solutions
+</footer>
+</body>
+</html>
