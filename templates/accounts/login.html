@@ -1,0 +1,53 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in - Cottage Hospital</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-head">
+      <div class="logo-tile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>
+      </div>
+      <h1>Cottage Hospital</h1>
+      <p>Patient records system</p>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% if form.errors %}
+        <div class="error">That username or password isn't right. Try again.</div>
+      {% endif %}
+      <div class="field">
+        <label for="id_username">Username</label>
+        <input type="text" name="username" id="id_username" placeholder="amina.bello" autofocus required>
+      </div>
+      <div class="field">
+        <label for="id_password">Password</label>
+        <input type="password" name="password" id="id_password" placeholder="Enter your password" required>
+      </div>
+      <button type="submit" class="btn">Sign in</button>
+    </form>
+    <p class="hint">Forgot your password? Ask your administrator.</p>
+  </div>
+
+  <div class="brand">
+    <span>Designed and built by</span>
+    <div class="brand-row">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+        <rect x="1" y="12" width="5" height="9" rx="1.5" fill="#4F46E5"/>
+        <rect x="8.5" y="7" width="5" height="14" rx="1.5" fill="#4F46E5"/>
+        <rect x="16" y="1" width="5" height="20" rx="1.5" fill="#06B6D4"/>
+      </svg>
+      <span class="brand-name">solyjay</span>
+    </div>
+    <span>Analytics &amp; IT Solutions</span>
+  </div>
+</div>
+</body>
+</html>
