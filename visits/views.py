@@ -1,8 +1,10 @@
+from datetime import timedelta
+from django.db.models.functions import Lower, TruncDate
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import F, Q, Sum
+from django.db.models import Count, F, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -231,3 +233,93 @@ def visit_payment(request, visit_id):
             "amount": amount_raw or f"{bill.balance:.2f}",
         },
     )
+
+
+@role_required(User.Role.ADMIN)
+def dashboard(request):
+    try:
+        days = int(request.GET.get("days", 30))
+    except ValueError:
+        days = 30
+    if days not in (7, 30, 90):
+        days = 30
+
+    today = timezone.localdate()
+    start = today - timedelta(days=days - 1)
+    day_list = [start + timedelta(days=i) for i in range(days)]
+
+    period_visits = Visit.objects.filter(opened_at__date__gte=start)
+    period_bills = Bill.objects.filter(paid_at__date__gte=start)
+
+    visits_by_day = {
+        row["day"]: row["n"]
+        for row in period_visits.annotate(day=TruncDate("opened_at"))
+        .values("day")
+        .annotate(n=Count("id"))
+        .order_by("day")
+    }
+    revenue_by_day = {
+        row["day"]: row["total"]
+        for row in period_bills.annotate(day=TruncDate("paid_at"))
+        .values("day")
+        .annotate(total=Sum("amount_paid"))
+        .order_by("day")
+    }
+
+    def build_series(data, zero):
+        values = [data.get(d, zero) for d in day_list]
+        peak = max(values) or 1
+        return [
+            {"day": d, "value": v, "pct": max(round(v * 100 / peak), 2) if v else 0}
+            for d, v in zip(day_list, values)
+        ]
+
+    top_diagnoses = list(
+        period_visits.filter(
+            status__in=[Visit.Status.AWAITING_PAYMENT, Visit.Status.COMPLETED]
+        )
+        .exclude(diagnosis="")
+        .annotate(dx=Lower("diagnosis"))
+        .values("dx")
+        .annotate(n=Count("id"))
+        .order_by("-n")[:8]
+    )
+    top_peak = top_diagnoses[0]["n"] if top_diagnoses else 1
+    for row in top_diagnoses:
+        row["label"] = row["dx"].capitalize()
+        row["pct"] = round(row["n"] * 100 / top_peak)
+
+    outstanding_qs = Bill.objects.filter(
+        visit__status=Visit.Status.COMPLETED,
+        payment_status__in=[Bill.PaymentStatus.UNPAID, Bill.PaymentStatus.PART_PAID],
+    )
+    outstanding_total = (
+        outstanding_qs.aggregate(t=Sum(F("amount") - F("amount_paid")))["t"] or 0
+    )
+
+    open_counts = {
+        row["status"]: row["n"]
+        for row in Visit.objects.exclude(status=Visit.Status.COMPLETED)
+        .values("status")
+        .annotate(n=Count("id"))
+        .order_by()
+    }
+    live = {s: open_counts.get(s, 0) for s in Visit.Status.values}
+
+    from decimal import Decimal as D
+
+    context = {
+        "days": days,
+        "start": start,
+        "today": today,
+        "visits_total": period_visits.count(),
+        "new_patients": Patient.objects.filter(created_at__date__gte=start).count(),
+        "collected": period_bills.aggregate(t=Sum("amount_paid"))["t"] or 0,
+        "outstanding_total": outstanding_total,
+        "outstanding_count": outstanding_qs.count(),
+        "live": live,
+        "visit_series": build_series(visits_by_day, 0),
+        "revenue_series": build_series(revenue_by_day, D("0")),
+        "top_diagnoses": top_diagnoses,
+    }
+    return render(request, "visits/dashboard.html", context)

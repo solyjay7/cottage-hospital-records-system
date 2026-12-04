@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Cottage Hospital{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="sub">{{ start|date:"j M Y" }} to {{ today|date:"j M Y" }}</p>
+  </div>
+  <div class="head-actions">
+    <div class="period">
+      <a href="?days=7" class="pill{% if days == 7 %} active{% endif %}">7 days</a>
+      <a href="?days=30" class="pill{% if days == 30 %} active{% endif %}">30 days</a>
+      <a href="?days=90" class="pill{% if days == 90 %} active{% endif %}">90 days</a>
+    </div>
+    {% if user.is_staff %}
+      <a href="{% url 'admin:accounts_user_changelist' %}" class="btn btn-secondary btn-inline">Manage staff</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-num">&#8358;{{ collected|floatformat:"0g" }}</div>
+    <div class="stat-label">Collected</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">&#8358;{{ outstanding_total|floatformat:"0g" }}</div>
+    <div class="stat-label">Still owed ({{ outstanding_count }} bill{{ outstanding_count|pluralize }})</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">{{ visits_total }}</div>
+    <div class="stat-label">Visits</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">{{ new_patients }}</div>
+    <div class="stat-label">New patients</div>
+  </div>
+</div>
+
+<h2 class="section-title">In the hospital right now</h2>
+<div class="stats stats-3">
+  <div class="stat"><div class="stat-num">{{ live.waiting }}</div><div class="stat-label">Waiting for a doctor</div></div>
+  <div class="stat"><div class="stat-num">{{ live.with_doctor }}</div><div class="stat-label">With a doctor</div></div>
+  <div class="stat"><div class="stat-num">{{ live.awaiting_payment }}</div><div class="stat-label">Awaiting payment</div></div>
+</div>
+
+<div class="chart-grid">
+  <div class="card chart-card">
+    <h2>Visits per day</h2>
+    <div class="bars">
+      {% for s in visit_series %}
+        <div class="bar" style="height: {{ s.pct }}%" title="{{ s.day|date:'j M' }}: {{ s.value }} visit{{ s.value|pluralize }}"></div>
+      {% endfor %}
+    </div>
+    <div class="bar-axis"><span>{{ start|date:"j M" }}</span><span>{{ today|date:"j M" }}</span></div>
+  </div>
+
+  <div class="card chart-card">
+    <h2>Money collected per day</h2>
+    <div class="bars">
+      {% for s in revenue_series %}
+        <div class="bar bar-alt" style="height: {{ s.pct }}%" title="{{ s.day|date:'j M' }}: &#8358;{{ s.value|floatformat:'0g' }}"></div>
+      {% endfor %}
+    </div>
+    <div class="bar-axis"><span>{{ start|date:"j M" }}</span><span>{{ today|date:"j M" }}</span></div>
+  </div>
+</div>
+
+<div class="card chart-card">
+  <h2>Most common diagnoses</h2>
+  {% for row in top_diagnoses %}
+    <div class="hbar-row">
+      <span class="hbar-label">{{ row.label }}</span>
+      <div class="hbar-track"><div class="hbar-fill" style="width: {{ row.pct }}%"></div></div>
+      <span class="hbar-num">{{ row.n }}</span>
+    </div>
+  {% empty %}
+    <p class="empty">No diagnoses recorded in this period.</p>
+  {% endfor %}
+</div>
+{% endblock %}
