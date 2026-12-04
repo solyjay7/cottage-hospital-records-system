@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign in - Cottage Hospital</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F6E56'/%3E%3Cpath d='M5 16h5l3-8 5 16 3-8h6' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body>
@@ -27,9 +28,12 @@
         <label for="id_username">Username</label>
         <input type="text" name="username" id="id_username" placeholder="amina.bello" autofocus required>
       </div>
-      <div class="field">
+        <div class="field">
         <label for="id_password">Password</label>
-        <input type="password" name="password" id="id_password" placeholder="Enter your password" required>
+        <div class="pw-wrap">
+          <input type="password" name="password" id="id_password" placeholder="Enter your password" required>
+          <button type="button" class="pw-toggle" id="pwToggle">Show</button>
+        </div>
       </div>
       <button type="submit" class="btn">Sign in</button>
     </form>
@@ -49,5 +53,14 @@
     <span>Analytics &amp; IT Solutions</span>
   </div>
 </div>
+<script>
+  var pw = document.getElementById('id_password');
+  var tg = document.getElementById('pwToggle');
+  tg.addEventListener('click', function () {
+    var show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    tg.textContent = show ? 'Hide' : 'Show';
+  });
+</script>
 </body>
 </html>

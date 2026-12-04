@@ -1,0 +1,22 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Access denied - Cottage Hospital</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="login-page">
+  <div class="login-card error-card">
+    <div class="error-icon error-amber">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <h1>This screen isn't for your role</h1>
+    <p>Your account doesn't have access to this page. If you think it should, please ask your administrator.</p>
+    <a href="{% url 'home' %}" class="btn btn-inline">Go to my screen</a>
+  </div>
+</div>
+</body>
+</html>

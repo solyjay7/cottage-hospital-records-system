@@ -442,3 +442,22 @@ body {
   font-size: 13px; color: var(--muted);
 }
 .chart-stats strong { color: var(--text); }
+/* ---------- Error pages and password toggle ---------- */
+.error-card { text-align: center; }
+.error-card h1 { font-size: 20px; margin: 0 0 8px; }
+.error-card p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 22px; }
+.error-icon {
+  width: 56px; height: 56px; border-radius: 14px; margin: 0 auto 16px;
+  display: flex; align-items: center; justify-content: center;
+}
+.error-icon .ico { width: 28px; height: 28px; }
+.error-amber { background: #fff4d6; color: #8a5a00; }
+.error-teal { background: #e3f4ef; color: var(--teal); }
+
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 68px; }
+.pw-toggle {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--teal);
+  font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 8px;
+}

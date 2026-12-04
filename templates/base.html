@@ -5,8 +5,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Cottage Hospital{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F6E56'/%3E%3Cpath d='M5 16h5l3-8 5 16 3-8h6' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
+<script>
+  document.querySelectorAll('.alert').forEach(function (el) {
+    setTimeout(function () {
+      el.style.transition = 'opacity .4s';
+      el.style.opacity = '0';
+      setTimeout(function () { el.remove(); }, 400);
+    }, 6000);
+  });
+</script>
 <body>
 <div class="shell">
 
@@ -98,5 +108,16 @@
   </div>
 
 </div>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.alert').forEach(function (el) {
+      setTimeout(function () {
+        el.style.transition = 'opacity 0.4s';
+        el.style.opacity = '0';
+        setTimeout(function () { el.remove(); }, 400);
+      }, 6000);
+    });
+  });
+</script>
 </body>
 </html>
