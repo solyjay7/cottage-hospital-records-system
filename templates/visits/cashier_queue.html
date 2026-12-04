@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Payments - Cottage Hospital{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Payments</h1>
+    <p class="sub">Visits finished by the doctor, and balances still owed.</p>
+  </div>
+</div>
+
+<div class="stats stats-2">
+  <div class="stat"><div class="stat-num">{{ awaiting|length }}</div><div class="stat-label">Awaiting payment</div></div>
+  <div class="stat">
+    <div class="stat-num">&#8358;{{ outstanding_total|floatformat:"0g" }}</div>
+    <div class="stat-label">Total owed across {{ outstanding_count }} bill{{ outstanding_count|pluralize }}</div>
+  </div>
+</div>
+
+<div class="card table-card queue-card">
+  <h2 class="table-title">Awaiting payment ({{ awaiting|length }})</h2>
+  {% if awaiting %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Patient no.</th><th>Name</th><th>Seen by</th><th>Bill</th><th>Paid</th><th>Balance</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for v in awaiting %}
+          <tr>
+            <td class="mono">{{ v.patient.patient_number }}</td>
+            <td>{{ v.patient.full_name }}</td>
+            <td>{{ v.doctor.get_full_name|default:"-" }}</td>
+            <td>&#8358;{{ v.bill.amount|floatformat:"2g" }}</td>
+            <td>&#8358;{{ v.bill.amount_paid|floatformat:"2g" }}</td>
+            <td><strong>&#8358;{{ v.bill.balance|floatformat:"2g" }}</strong></td>
+            <td class="action-cell">
+              <a href="{% url 'visit_payment' v.id %}" class="btn btn-inline btn-small">Take payment</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Nobody is waiting to pay right now.</p>
+  {% endif %}
+</div>
+
+<div class="card table-card">
+  <h2 class="table-title">Outstanding balances ({{ outstanding_count }})</h2>
+  {% if outstanding %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Visit date</th><th>Patient no.</th><th>Name</th><th>Bill</th><th>Paid</th><th>Balance</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for b in outstanding %}
+          <tr>
+            <td>{{ b.visit.opened_at|date:"j M Y" }}</td>
+            <td class="mono">{{ b.visit.patient.patient_number }}</td>
+            <td>{{ b.visit.patient.full_name }}</td>
+            <td>&#8358;{{ b.amount|floatformat:"2g" }}</td>
+            <td>&#8358;{{ b.amount_paid|floatformat:"2g" }}</td>
+            <td><strong>&#8358;{{ b.balance|floatformat:"2g" }}</strong></td>
+            <td><span class="status status-{{ b.payment_status }}">{{ b.get_payment_status_display }}</span></td>
+            <td class="action-cell">
+              <a href="{% url 'visit_payment' b.visit_id %}" class="btn btn-inline btn-small btn-secondary">Record payment</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if outstanding_count > 50 %}
+      <p class="empty">Showing the 50 most recent. {{ outstanding_count }} bills in total.</p>
+    {% endif %}
+  {% else %}
+    <p class="empty">No outstanding balances. Every bill is paid.</p>
+  {% endif %}
+</div>
+{% endblock %}

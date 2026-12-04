@@ -10,4 +10,6 @@ def home(request):
         return redirect("patient_search")
     if request.user.role == User.Role.DOCTOR:
         return redirect("doctor_queue")
+    if request.user.role == User.Role.CASHIER:
+        return redirect("cashier_queue")
     return render(request, "accounts/home.html")

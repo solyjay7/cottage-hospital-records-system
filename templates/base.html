@@ -19,6 +19,9 @@
       {% if user.role == 'doctor' %}
         <a href="{% url 'doctor_queue' %}">My patients</a>
       {% endif %}
+      {% if user.role == 'cashier' %}
+        <a href="{% url 'cashier_queue' %}">Payments</a>
+      {% endif %}
     </nav>
   </div>
   <div class="topbar-user">

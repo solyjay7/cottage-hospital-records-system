@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Take payment - Cottage Hospital{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Take payment</h1>
+    <p class="sub">Visit of {{ visit.opened_at|date:"j M Y" }}</p>
+  </div>
+  <a href="{% url 'cashier_queue' %}" class="btn btn-secondary btn-inline">Back to payments</a>
+</div>
+
+<div class="card form-card">
+  <div class="patient-summary">
+    <span class="mono">{{ visit.patient.patient_number }}</span>
+    <strong>{{ visit.patient.full_name }}</strong>
+    <span class="muted">{{ visit.patient.phone }}</span>
+  </div>
+
+  <div class="bill-figures">
+    <div>
+      <div class="stat-label">Bill total</div>
+      <div class="bill-num">&#8358;{{ bill.amount|floatformat:"2g" }}</div>
+    </div>
+    <div>
+      <div class="stat-label">Already paid</div>
+      <div class="bill-num">&#8358;{{ bill.amount_paid|floatformat:"2g" }}</div>
+    </div>
+    <div>
+      <div class="stat-label">Balance</div>
+      <div class="bill-num bill-balance">&#8358;{{ bill.balance|floatformat:"2g" }}</div>
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="field amount-field">
+      <label for="amount">Amount received (&#8358;)</label>
+      <input type="number" name="amount" id="amount" min="0.01" max="{{ bill.balance|stringformat:'.2f' }}"
+             step="0.01" value="{{ amount }}" autofocus>
+      {% if error %}<span class="field-error">{{ error }}</span>{% endif %}
+    </div>
+
+    {% if visit.status == 'awaiting_payment' %}
+    <label class="check">
+      <input type="checkbox" name="close_visit" value="1">
+      If the patient pays only part, close this visit and keep the balance on record
+    </label>
+    {% endif %}
+
+    <div class="form-actions">
+      <a href="{% url 'cashier_queue' %}" class="btn btn-secondary btn-inline">Cancel</a>
+      <button type="submit" class="btn btn-inline">Record payment</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

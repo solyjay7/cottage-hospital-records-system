@@ -2,7 +2,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -137,4 +137,97 @@ def visit_consult(request, visit_id):
         request,
         "visits/consult.html",
         {"visit": visit, "history": history, "errors": errors, "amount": amount_raw},
+    )
+
+
+@role_required(User.Role.CASHIER)
+def cashier_queue(request):
+    awaiting = (
+        Visit.objects.select_related("patient", "doctor", "bill")
+        .filter(status=Visit.Status.AWAITING_PAYMENT)
+        .order_by("opened_at")
+    )
+    outstanding_qs = Bill.objects.select_related("visit__patient").filter(
+        visit__status=Visit.Status.COMPLETED,
+        payment_status__in=[Bill.PaymentStatus.UNPAID, Bill.PaymentStatus.PART_PAID],
+    )
+    outstanding_total = (
+        outstanding_qs.aggregate(total=Sum(F("amount") - F("amount_paid")))["total"] or 0
+    )
+    return render(
+        request,
+        "visits/cashier_queue.html",
+        {
+            "awaiting": awaiting,
+            "outstanding": outstanding_qs.order_by("-visit__opened_at")[:50],
+            "outstanding_count": outstanding_qs.count(),
+            "outstanding_total": outstanding_total,
+        },
+    )
+
+
+@role_required(User.Role.CASHIER)
+def visit_payment(request, visit_id):
+    visit = get_object_or_404(
+        Visit.objects.select_related("patient", "bill"),
+        pk=visit_id,
+        bill__isnull=False,
+        status__in=[Visit.Status.AWAITING_PAYMENT, Visit.Status.COMPLETED],
+    )
+    bill = visit.bill
+    if bill.balance <= 0:
+        messages.info(request, "That bill is already fully paid.")
+        return redirect("cashier_queue")
+
+    error = ""
+    amount_raw = ""
+    if request.method == "POST":
+        amount_raw = request.POST.get("amount", "").replace(",", "").strip()
+        try:
+            amount = Decimal(amount_raw).quantize(Decimal("0.01"))
+        except InvalidOperation:
+            amount = None
+
+        if amount is None or amount <= 0:
+            error = "Enter the amount received in naira, for example 5000."
+        else:
+            with transaction.atomic():
+                bill = Bill.objects.select_for_update().get(pk=bill.pk)
+                if amount > bill.balance:
+                    error = f"That is more than the balance of ₦{bill.balance:,.2f}."
+                else:
+                    bill.amount_paid += amount
+                    bill.paid_at = timezone.now()
+                    bill.received_by = request.user
+                    bill.save()
+                    paid_in_full = bill.balance <= 0
+                    close_visit = paid_in_full or request.POST.get("close_visit")
+                    if close_visit and visit.status == Visit.Status.AWAITING_PAYMENT:
+                        visit.status = Visit.Status.COMPLETED
+                        visit.completed_at = timezone.now()
+                        visit.save()
+
+        if not error:
+            if paid_in_full:
+                messages.success(
+                    request,
+                    f"₦{amount:,.2f} received from {visit.patient.full_name}. Bill fully paid.",
+                )
+            else:
+                messages.success(
+                    request,
+                    f"₦{amount:,.2f} received from {visit.patient.full_name}. "
+                    f"Balance remaining: ₦{bill.balance:,.2f}.",
+                )
+            return redirect("cashier_queue")
+
+    return render(
+        request,
+        "visits/payment.html",
+        {
+            "visit": visit,
+            "bill": bill,
+            "error": error,
+            "amount": amount_raw or f"{bill.balance:.2f}",
+        },
     )
