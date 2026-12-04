@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count, F, Q, Sum
+from django.db.models import Count, F, Min, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -235,6 +235,23 @@ def visit_payment(request, visit_id):
     )
 
 
+def percent_change(current, previous):
+    """Return {'pct': 12, 'up': True}, or None when there is nothing to compare with."""
+    if not previous:
+        return None
+    pct = round((float(current) - float(previous)) * 100 / float(previous))
+    return {"pct": abs(pct), "up": pct >= 0}
+
+
+def describe_series(series):
+    peak = max(series, key=lambda s: s["value"])
+    return {
+        "peak_value": peak["value"],
+        "peak_day": peak["day"],
+        "average": sum(s["value"] for s in series) / len(series),
+    }
+
+
 @role_required(User.Role.ADMIN)
 def dashboard(request):
     try:
@@ -246,6 +263,7 @@ def dashboard(request):
 
     today = timezone.localdate()
     start = today - timedelta(days=days - 1)
+    prev_start = start - timedelta(days=days)
     day_list = [start + timedelta(days=i) for i in range(days)]
 
     period_visits = Visit.objects.filter(opened_at__date__gte=start)
@@ -273,6 +291,9 @@ def dashboard(request):
             {"day": d, "value": v, "pct": max(round(v * 100 / peak), 2) if v else 0}
             for d, v in zip(day_list, values)
         ]
+
+    visit_series = build_series(visits_by_day, 0)
+    revenue_series = build_series(revenue_by_day, Decimal("0"))
 
     top_diagnoses = list(
         period_visits.filter(
@@ -306,20 +327,50 @@ def dashboard(request):
     }
     live = {s: open_counts.get(s, 0) for s in Visit.Status.values}
 
-    from decimal import Decimal as D
+    visits_total = period_visits.count()
+    new_patients = Patient.objects.filter(created_at__date__gte=start).count()
+    collected = period_bills.aggregate(t=Sum("amount_paid"))["t"] or Decimal("0")
+
+    # Only compare with the previous period if we have data going back that far.
+    first_visit = Visit.objects.aggregate(first=Min("opened_at"))["first"]
+    has_history = (
+        bool(first_visit) and timezone.localtime(first_visit).date() <= prev_start
+    )
+    visits_change = collected_change = patients_change = None
+    if has_history:
+        prev_visit_count = Visit.objects.filter(
+            opened_at__date__gte=prev_start, opened_at__date__lt=start
+        ).count()
+        prev_collected = (
+            Bill.objects.filter(paid_at__date__gte=prev_start, paid_at__date__lt=start)
+            .aggregate(t=Sum("amount_paid"))["t"]
+            or 0
+        )
+        prev_patient_count = Patient.objects.filter(
+            created_at__date__gte=prev_start, created_at__date__lt=start
+        ).count()
+        visits_change = percent_change(visits_total, prev_visit_count)
+        collected_change = percent_change(collected, prev_collected)
+        patients_change = percent_change(new_patients, prev_patient_count)
 
     context = {
         "days": days,
         "start": start,
         "today": today,
-        "visits_total": period_visits.count(),
-        "new_patients": Patient.objects.filter(created_at__date__gte=start).count(),
-        "collected": period_bills.aggregate(t=Sum("amount_paid"))["t"] or 0,
+        "visits_total": visits_total,
+        "new_patients": new_patients,
+        "collected": collected,
         "outstanding_total": outstanding_total,
         "outstanding_count": outstanding_qs.count(),
         "live": live,
-        "visit_series": build_series(visits_by_day, 0),
-        "revenue_series": build_series(revenue_by_day, D("0")),
+        "visit_series": visit_series,
+        "revenue_series": revenue_series,
+        "visit_stats": describe_series(visit_series),
+        "revenue_stats": describe_series(revenue_series),
         "top_diagnoses": top_diagnoses,
+        "has_history": has_history,
+        "visits_change": visits_change,
+        "collected_change": collected_change,
+        "patients_change": patients_change,
     }
     return render(request, "visits/dashboard.html", context)

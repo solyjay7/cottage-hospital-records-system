@@ -430,3 +430,15 @@ body {
 .live-amber  { --accent: #d9a21b; }
 .live-blue   { --accent: #2b6cb0; }
 .live-orange { --accent: #d9822b; }
+/* ---------- Comparison arrows and chart labels ---------- */
+.delta { font-size: 12px; font-weight: 600; margin-top: 4px; }
+.delta-up { color: #1b8a6b; }
+.delta-down { color: #b3261e; }
+
+.chart-stats {
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  margin-top: 12px; padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 13px; color: var(--muted);
+}
+.chart-stats strong { color: var(--text); }
