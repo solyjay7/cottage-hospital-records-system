@@ -30,6 +30,7 @@
             <th>Sex</th>
             <th>Age</th>
             <th>Phone</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -40,6 +41,9 @@
             <td>{{ p.get_sex_display }}</td>
             <td>{{ p.age }}</td>
             <td>{{ p.phone }}</td>
+            <td class="action-cell">
+              <a href="{% url 'visit_start' p.id %}" class="btn btn-inline btn-small">Start visit</a>
+            </td>
           </tr>
           {% endfor %}
         </tbody>

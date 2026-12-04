@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Start visit - Cottage Hospital{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Start visit</h1>
+    <p class="sub">The patient will join the doctor's waiting list.</p>
+  </div>
+  <a href="{% url 'patient_search' %}" class="btn btn-secondary btn-inline">Back to search</a>
+</div>
+
+<div class="card form-card">
+  <div class="patient-summary">
+    <span class="mono">{{ patient.patient_number }}</span>
+    <strong>{{ patient.full_name }}</strong>
+    <span class="muted">{{ patient.get_sex_display }}, {{ patient.age }} years &middot; {{ patient.phone }}</span>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="field">
+      <label for="complaint">Reason for visit (optional)</label>
+      <textarea name="complaint" id="complaint" rows="4"
+                placeholder="e.g. Fever and headache for three days" autofocus></textarea>
+    </div>
+    <div class="form-actions">
+      <a href="{% url 'patient_search' %}" class="btn btn-secondary btn-inline">Cancel</a>
+      <button type="submit" class="btn btn-inline">Start visit</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -193,3 +193,45 @@ body {
   .form-grid { grid-template-columns: 1fr; }
   .span-2 { grid-column: span 1; }
 }
+.btn-small { height: 34px; font-size: 13px; padding: 0 14px; white-space: nowrap; }
+.action-cell { text-align: right; }
+
+.alert-warning { background: #fff7e6; color: #8a5a00; border: 1px solid #f2d79b; }
+
+.patient-summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+  padding-bottom: 20px; margin-bottom: 20px;
+  border-bottom: 1px solid var(--border); font-size: 15px;
+}
+.muted { color: var(--muted); font-size: 14px; }
+.field textarea {
+  height: auto; padding: 10px 12px; line-height: 1.5; resize: vertical;
+}
+.field textarea:focus {
+  outline: none; border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(15, 110, 86, 0.15);
+}
+
+.stats {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 12px; margin-bottom: 20px;
+}
+.stat {
+  background: #fff; border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px 18px;
+}
+.stat-num { font-size: 28px; font-weight: 600; }
+.stat-label { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+.status {
+  display: inline-block; padding: 3px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.status-waiting { background: #fff4d6; color: #8a5a00; }
+.status-with_doctor { background: #e1ecfb; color: #1d4f91; }
+.status-awaiting_payment { background: #ffe9d6; color: #9a4a00; }
+.status-completed { background: #e3f4ec; color: #0a5543; }
+
+@media (max-width: 640px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+}

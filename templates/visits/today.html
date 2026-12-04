@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Today's visits - Cottage Hospital{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Today's visits</h1>
+    <p class="sub">Everyone who is in the hospital now, and who has been seen today.</p>
+  </div>
+  <a href="{% url 'patient_search' %}" class="btn btn-inline">Find a patient</a>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-num">{{ counts.waiting }}</div><div class="stat-label">Waiting</div></div>
+  <div class="stat"><div class="stat-num">{{ counts.with_doctor }}</div><div class="stat-label">With doctor</div></div>
+  <div class="stat"><div class="stat-num">{{ counts.awaiting_payment }}</div><div class="stat-label">Awaiting payment</div></div>
+  <div class="stat"><div class="stat-num">{{ counts.completed }}</div><div class="stat-label">Completed</div></div>
+</div>
+
+<div class="card table-card">
+  {% if visits %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Opened</th>
+            <th>Patient no.</th>
+            <th>Name</th>
+            <th>Reason</th>
+            <th>Doctor</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in visits %}
+          <tr>
+            <td>{{ v.opened_at|date:"j M, H:i" }}</td>
+            <td class="mono">{{ v.patient.patient_number }}</td>
+            <td>{{ v.patient.full_name }}</td>
+            <td>{{ v.complaint|truncatechars:40|default:"-" }}</td>
+            <td>{{ v.doctor.get_full_name|default:"-" }}</td>
+            <td><span class="status status-{{ v.status }}">{{ v.get_status_display }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">No visits yet today. Find a patient and click Start visit.</p>
+  {% endif %}
+</div>
+{% endblock %}
