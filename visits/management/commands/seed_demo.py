@@ -205,18 +205,23 @@ class Command(BaseCommand):
         for patient, stage in zip(random.sample(patients, len(stages)), stages):
             complaint, diagnosis, treatment, price, _ = random.choices(
                 CASES, weights=case_weights)[0]
+            if stage == Visit.Status.AWAITING_PAYMENT:
+                minutes_ago = random.randint(60, 180)
+            else:
+                minutes_ago = random.randint(10, 180)
             visit = Visit(
                 patient=patient,
                 opened_by=receptionist,
                 status=stage,
                 complaint=complaint,
-                opened_at=now - timedelta(minutes=random.randint(10, 180)),
+                opened_at=now - timedelta(minutes=minutes_ago),
             )
             if stage != Visit.Status.WAITING:
                 visit.doctor = random.choice(doctors)
             if stage == Visit.Status.AWAITING_PAYMENT:
                 visit.diagnosis = diagnosis
                 visit.treatment = treatment
+                visit.consulted_at = visit.opened_at + timedelta(minutes=random.randint(15, 40))
             visit.save()
             if stage == Visit.Status.AWAITING_PAYMENT:
                 Bill.objects.create(visit=visit, amount=Decimal(price))

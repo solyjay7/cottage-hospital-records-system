@@ -17,25 +17,39 @@
   </div>
 </div>
 
+{% if awaiting %}
+{% with first=awaiting.0 %}
+<div class="next-banner">
+  <div>
+    <div class="next-label">Call next</div>
+    <div class="next-name">{{ first.patient.full_name }}</div>
+    <div class="wait-note">{{ first.patient.patient_number }} &middot; balance &#8358;{{ first.bill.balance|floatformat:"2g" }}</div>
+  </div>
+  <a href="{% url 'visit_payment' first.id %}" class="btn btn-inline">Take payment</a>
+</div>
+{% endwith %}
+{% endif %}
+
 <div class="card table-card queue-card">
-  <h2 class="table-title">Awaiting payment ({{ awaiting|length }})</h2>
+  <h2 class="table-title">Awaiting payment, in order of arrival ({{ awaiting|length }})</h2>
   {% if awaiting %}
     <div class="table-wrap">
       <table class="table">
         <thead>
-          <tr><th>Patient no.</th><th>Name</th><th>Seen by</th><th>Bill</th><th>Paid</th><th>Balance</th><th></th></tr>
+          <tr><th>#</th><th>Patient no.</th><th>Name</th><th>Seen by</th><th>Bill</th><th>Paid</th><th>Balance</th><th></th></tr>
         </thead>
         <tbody>
           {% for v in awaiting %}
-          <tr>
+          <tr{% if forloop.first %} class="row-next"{% endif %}>
+            <td><span class="pos{% if forloop.first %} pos-next{% endif %}">{{ forloop.counter }}</span></td>
             <td class="mono">{{ v.patient.patient_number }}</td>
-            <td>{{ v.patient.full_name }}</td>
+            <td>{{ v.patient.full_name }}{% if forloop.first %}<span class="tag-next">Next</span>{% endif %}</td>
             <td>{{ v.doctor.get_full_name|default:"-" }}</td>
             <td>&#8358;{{ v.bill.amount|floatformat:"2g" }}</td>
             <td>&#8358;{{ v.bill.amount_paid|floatformat:"2g" }}</td>
             <td><strong>&#8358;{{ v.bill.balance|floatformat:"2g" }}</strong></td>
             <td class="action-cell">
-              <a href="{% url 'visit_payment' v.id %}" class="btn btn-inline btn-small">Take payment</a>
+              <a href="{% url 'visit_payment' v.id %}" class="btn btn-inline btn-small{% if not forloop.first %} btn-secondary{% endif %}">Take payment</a>
             </td>
           </tr>
           {% endfor %}

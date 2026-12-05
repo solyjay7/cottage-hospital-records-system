@@ -57,24 +57,50 @@ def visit_today(request):
     return render(request, "visits/today.html", {"visits": visits, "counts": counts})
 
 
-@role_required(User.Role.DOCTOR)
-def doctor_queue(request):
-    waiting = (
+def waiting_in_order():
+    """Everyone waiting for a doctor, longest wait first."""
+    return (
         Visit.objects.select_related("patient")
         .filter(status=Visit.Status.WAITING)
-        .order_by("opened_at")
+        .order_by("opened_at", "id")
     )
+
+
+@role_required(User.Role.DOCTOR)
+def doctor_queue(request):
+    waiting = list(waiting_in_order())
     mine = (
         Visit.objects.select_related("patient")
         .filter(status=Visit.Status.WITH_DOCTOR, doctor=request.user)
         .order_by("opened_at")
     )
-    return render(request, "visits/doctor_queue.html", {"waiting": waiting, "mine": mine})
+    return render(
+        request,
+        "visits/doctor_queue.html",
+        {
+            "waiting": waiting,
+            "mine": mine,
+            "next_visit": waiting[0] if waiting else None,
+        },
+    )
 
 
 @role_required(User.Role.DOCTOR)
 @require_POST
 def visit_take(request, visit_id):
+    if not Visit.objects.filter(pk=visit_id, status=Visit.Status.WAITING).exists():
+        messages.warning(request, "That patient has already been taken by another doctor.")
+        return redirect("doctor_queue")
+
+    next_visit = waiting_in_order().first()
+    if next_visit.pk != visit_id:
+        messages.warning(
+            request,
+            f"Please see patients in order. {next_visit.patient.full_name} "
+            "has been waiting longer and is next.",
+        )
+        return redirect("doctor_queue")
+
     claimed = Visit.objects.filter(
         pk=visit_id, status=Visit.Status.WAITING
     ).update(status=Visit.Status.WITH_DOCTOR, doctor=request.user)
@@ -123,6 +149,7 @@ def visit_consult(request, visit_id):
             if not errors:
                 with transaction.atomic():
                     visit.status = Visit.Status.AWAITING_PAYMENT
+                    visit.consulted_at = timezone.now()
                     visit.save()
                     Bill.objects.update_or_create(visit=visit, defaults={"amount": amount})
                 messages.success(
@@ -147,7 +174,7 @@ def cashier_queue(request):
     awaiting = (
         Visit.objects.select_related("patient", "doctor", "bill")
         .filter(status=Visit.Status.AWAITING_PAYMENT)
-        .order_by("opened_at")
+        .order_by(F("consulted_at").asc(nulls_last=True), "opened_at", "id")
     )
     outstanding_qs = Bill.objects.select_related("visit__patient").filter(
         visit__status=Visit.Status.COMPLETED,

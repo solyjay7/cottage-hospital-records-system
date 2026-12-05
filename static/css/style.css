@@ -461,3 +461,32 @@ body {
   background: none; border: none; color: var(--teal);
   font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 8px;
 }
+/* ---------- Queue order ---------- */
+.pos {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: #eef5f4; color: var(--muted);
+  font-size: 12px; font-weight: 600;
+}
+.pos-next { background: var(--teal); color: #fff; }
+.row-next td { background: #f1faf7; }
+.table tbody tr.row-next:hover { background: #f1faf7; }
+.tag-next {
+  display: inline-block; margin-left: 8px; padding: 2px 8px;
+  border-radius: 20px; background: var(--teal); color: #fff;
+  font-size: 11px; font-weight: 600; vertical-align: middle;
+}
+.wait-note { color: var(--muted); font-size: 13px; }
+
+.next-banner {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+  background: #fff; border: 1px solid var(--border);
+  border-left: 4px solid var(--teal); border-radius: 12px;
+  padding: 18px 20px; margin-bottom: 20px;
+}
+.next-label {
+  font-size: 12px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.04em; color: var(--teal);
+}
+.next-name { font-size: 20px; font-weight: 600; margin: 2px 0; }

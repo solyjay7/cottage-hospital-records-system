@@ -5,9 +5,23 @@
 <div class="page-head">
   <div>
     <h1>My patients</h1>
-    <p class="sub">Patients you are seeing now, and those waiting for a doctor.</p>
+    <p class="sub">Patients are seen in the order they arrived.</p>
   </div>
 </div>
+
+{% if next_visit %}
+<div class="next-banner">
+  <div>
+    <div class="next-label">Next in line</div>
+    <div class="next-name">{{ next_visit.patient.full_name }}</div>
+    <div class="wait-note">{{ next_visit.patient.patient_number }} &middot; waiting {{ next_visit.opened_at|timesince }}</div>
+  </div>
+  <form method="post" action="{% url 'visit_take' next_visit.id %}" class="inline-form">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-inline">Call next patient</button>
+  </form>
+</div>
+{% endif %}
 
 <div class="card table-card queue-card">
   <h2 class="table-title">With me now ({{ mine|length }})</h2>
@@ -38,26 +52,31 @@
 </div>
 
 <div class="card table-card">
-  <h2 class="table-title">Waiting ({{ waiting|length }})</h2>
+  <h2 class="table-title">Waiting, in order of arrival ({{ waiting|length }})</h2>
   {% if waiting %}
     <div class="table-wrap">
       <table class="table">
         <thead>
-          <tr><th>Waiting</th><th>Patient no.</th><th>Name</th><th>Age</th><th>Reason</th><th></th></tr>
+          <tr><th>#</th><th>Waiting</th><th>Patient no.</th><th>Name</th><th>Age</th><th>Reason</th><th></th></tr>
         </thead>
         <tbody>
           {% for v in waiting %}
-          <tr>
+          <tr{% if forloop.first %} class="row-next"{% endif %}>
+            <td><span class="pos{% if forloop.first %} pos-next{% endif %}">{{ forloop.counter }}</span></td>
             <td>{{ v.opened_at|timesince }}</td>
             <td class="mono">{{ v.patient.patient_number }}</td>
-            <td>{{ v.patient.full_name }}</td>
+            <td>{{ v.patient.full_name }}{% if forloop.first %}<span class="tag-next">Next</span>{% endif %}</td>
             <td>{{ v.patient.age }}</td>
             <td>{{ v.complaint|truncatechars:40|default:"-" }}</td>
             <td class="action-cell">
-              <form method="post" action="{% url 'visit_take' v.id %}" class="inline-form">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-inline btn-small">Take patient</button>
-              </form>
+              {% if forloop.first %}
+                <form method="post" action="{% url 'visit_take' v.id %}" class="inline-form">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-inline btn-small">Take patient</button>
+                </form>
+              {% else %}
+                <span class="wait-note">In line</span>
+              {% endif %}
             </td>
           </tr>
           {% endfor %}
